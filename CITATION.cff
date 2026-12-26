@@ -7,4 +7,4 @@ authors:
     website: "https://github.com/EgorovNikita"
 repository-code: "https://github.com/EgorovNikita/acb"
 license: Apache-2.0
-abstract: "Research design for comparing the cost and correctness of communication policies among AI agents."
+abstract: "An offline discrete-event benchmark of timely task completion and communication cost across four agent coordination policies."

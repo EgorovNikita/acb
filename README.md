@@ -1,48 +1,98 @@
 # Agent Communication Benchmark
 
-**When does an AI agent need to interrupt another agent?**
+**When should an agent interrupt a colleague?**
 
-ACB is a research project on coordination cost. Its first study will compare agents that read shared state, ask active peers, subscribe to relevant changes, or receive every event.
+A consumer needs a revised interface by tick 11. If a repair takes four ticks
+and the producer already knows the new shape, asking during preparation can
+save the deadline. If the producer has no information, the same exchange
+adds work for both parties without changing the answer.
 
-**Status · Study design.** This repository currently describes the proposed experiment. No benchmark scores or runnable implementation have been released.
+ACB lets you replay both cases. It compares polling, asking an active peer,
+subscribing to one dependency and receiving an authorized broadcast. The
+experiment is deterministic and offline. Every actor, source and model call
+is simulated. There are no API keys, external services or package installs.
 
-[First experiment](#first-experiment) · [Measures](#what-to-measure) · [Related work in this project](#related-projects) · [Cite ACB](CITATION.cff)
+[Run it](#run-it) · [Results](#what-changed-the-choice) · [Frozen design](STUDY.md) · [Fields and integration](PROTOCOL.md) · [Citation](CITATION.cff)
 
-## A case worth testing
+## Run it
 
-A maintainer publishes a revised data format. A consumer has paused work until a compatible example is available. Another team is working on an unrelated component. The event is delivered twice.
+Use CPython 3.12 from a clean checkout. CI uses 3.12.6 and the standard
+library. Give each output a new name outside the checkout.
 
-A useful coordination system should let the consumer find the right artifact once, avoid waking the unrelated team, and ignore the duplicate. If a reader can already fetch the answer from a shared source, why spend a model call asking the maintainer to repeat it?
+```sh
+python -I -B -m unittest discover -s tests -t . -v
+python -I -B run.py case --family waiting --mode subscribe --fault after --output ../retry.json
+python -I -B run.py check --family waiting --mode subscribe --fault after --input ../retry.json --explain
+python -I -B run.py compare --output ../study
+python -I -B run.py check-study --input ../study
+```
 
-## First experiment
+Look for one `apply` at tick 3 in the example. The handler crashes between
+the effect and its acknowledgement. At tick 4 the same event returns.
+The durable record lets the handler acknowledge it without a second effect,
+context restoration for the consumer or model call.
 
-Give every strategy the same tasks, permissions, source revisions and clock. Change only how information reaches a participant.
+To reproduce **silence**, replace `--fault after` with `--variant` in both
+single-case commands and use a new file. The matching notification and its
+retries are lost. The checker accepts the trace and reports `success=0`.
+A valid measurement can describe a failed policy.
 
-1. **Read shared state.** An agent checks the authoritative source directly at predefined opportunities.
-2. **Ask an active peer.** An agent can request information that is still being worked on.
-3. **Subscribe to events.** A relevant change can resume an unfinished task. The recipient fetches the source at the referenced revision.
-4. **Broadcast.** Deliver all permitted events as a comparison for noise and cost.
+## What changed the choice
 
-Start with a published fact, an incompatible change in progress, a paused dependency and a question that still needs a decision. Replay duplicates, stale versions, revoked access and events arriving after task closure. Include cases where doing nothing is the right outcome.
+Seed 271828, polling period 2, windows of 4096 UTF-8 bytes. Each arm received
+the same 192 assignments, equally distributed across four scenario families.
+Units include failures, unfinished time, the sender and every recipient.
+The rates are synthetic conventions fixed in [the plan](STUDY.md).
 
-## What to measure
+| Policy | On time | Access violations | Missing actions | Total units | Units per success |
+|---|---:|---:|---:|---:|---:|
+| Read | 192/192 | 0 | 0 | 8,580 | 44.69 |
+| Ask | 192/192 | 0 | 0 | 8,964 | 46.69 |
+| Subscribe | 168/192 | 0 | 24 | 8,136 | 48.43 |
+| Broadcast | 168/192 | 0 | 24 | 67,632 | 402.57 |
 
-Score a correct, authorized outcome first. Record missed obligations and unwanted disclosures separately. For equivalent outcomes, compare time to resolution, context restored, messages, repeated reads, interruptions, model calls and total input across all participants.
+* **Read a published answer.** All four policies read it at intake, including
+  when a stale note was available. No intermediary had to wake up.
+* **Ask when the draft could prevent expensive repair.** In a separate
+  four-tick repair panel, asking an informed producer met 24 of 24 deadlines.
+  Polling met 12. With an uninformed producer the question cost 14 extra
+  units per case and saved no ticks.
+* **Subscribe when waiting is long and delivery is reliable.** On the 24
+  reliable waits, polling and subscribing both finished every task.
+  Subscribing saved 4.5 units and half a tick on average. A short wait can
+  reverse that result. At release tick 3 without an outage, polling cost
+  44 units and subscribing 46. At release tick 9 the costs were 71 and 58.
+* **Plan for loss.** All 24 missing actions came from losing every copy of a
+  needed update without a polling fallback. On the 168 shared successes,
+  subscriptions cost 6,768 units against 7,200 for reading. At polling
+  period 4 the read arm fell to 132/192 on time. The event arms stayed at
+  168/192.
+* **Price the whole audience.** Broadcast matched narrow delivery on timely
+  completions. Irrelevant messages accounted for 704,544 of 734,688 inserted
+  bytes in the broadcast arm. Automatic filters kept model calls independent
+  of notification volume.
 
-A silent system can look inexpensive by missing work. A fast notification can look helpful by shifting effort to another agent. Count the whole task, including the sender and every recipient.
+The full comparison uses 192 primary histories and 48 paired repair variants,
+each under four modes, two periods and two window sizes, for 3,840 runs.
+Open `report.md` in the output directory for the breakdown and `summary.json`
+for paired differences, denominators and costs by participant. Some switches
+are inert in some families. These repetitions control conditions and provide
+no estimate of how often real teams encounter them. The simulator makes zero
+real model calls. Logical ticks and units do not measure service latency or
+money.
 
-## For researchers and builders
+## Integrate or extend
 
-The initial target is a deterministic offline simulation on synthetic data. A useful test case specifies who knows what, when a fact becomes available, who may see it, the deadline and the expected outcome. Keep delivery, context insertion and model invocation as separate events. Include a control where the subscriber should remain idle.
-
-You can propose a synthetic scenario in [Issues](https://github.com/EgorovNikita/acb/issues). Please omit private conversations, credentials and production logs.
-
-## Related projects
-
-[Knowledge Transfer Benchmark](https://github.com/EgorovNikita/ktb) asks which answers and evidence survive a transfer. [Personal Intelligence Memory](https://github.com/EgorovNikita/pim) provides a local reader for time-dependent decisions. ACB asks when a participant needs to learn that something has changed.
+Use [the trace and adapter guide](PROTOCOL.md) to inspect raw operations,
+run a **depbridge/1.0.0** delivery stream or add a new scenario. Keep routing
+and current permissions outside the artifact. Give policies only the current
+observation. Give evaluators the assigned history and the full audit trail.
 
 ## Author, citation and license
 
-Created by [Nikita Egorov](https://github.com/EgorovNikita). If you use ACB in research, cite **Nikita Egorov, *Agent Communication Benchmark*** and include the commit you studied. The [citation file](CITATION.cff) provides machine-readable metadata.
+Created by [Nikita Egorov](https://github.com/EgorovNikita). Cite
+**Nikita Egorov, Agent Communication Benchmark** with the exact Git revision.
+[CITATION.cff](CITATION.cff) contains the machine-readable citation.
 
-Copyright 2026 Nikita Egorov. Original project materials are licensed under [Apache-2.0](LICENSE). Third-party materials and dependencies retain their respective licenses and notices.
+Copyright 2026 Nikita Egorov. Original materials are licensed under
+[Apache-2.0](LICENSE). Third-party materials retain their own licenses and notices.
