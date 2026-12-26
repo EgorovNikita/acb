@@ -1,0 +1,38 @@
+name: Offline benchmark
+
+on:
+  push:
+    branches: [acb-001, main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  reproduce:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Check out the tested revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up CPython
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12.6'
+      - name: Test timing, integrity, access and the portable interface
+        run: python -I -B -m unittest discover -s tests -t . -v
+      - name: Exercise restart and compare exact repeats
+        run: |
+          python -I -B run.py case --family waiting --mode subscribe --fault after --output "$RUNNER_TEMP/one.json"
+          python -I -B run.py case --family waiting --mode subscribe --fault after --output "$RUNNER_TEMP/two.json"
+          cmp "$RUNNER_TEMP/one.json" "$RUNNER_TEMP/two.json"
+          python -I -B run.py check --family waiting --mode subscribe --fault after --input "$RUNNER_TEMP/one.json"
+      - name: Run the frozen comparison
+        run: python -I -B run.py compare --output "$RUNNER_TEMP/study"
+      - name: Independently reprice and verify the complete study
+        run: python -I -B run.py check-study --input "$RUNNER_TEMP/study"
+      - name: Ensure the experiment left the checkout clean
+        run: test -z "$(git status --porcelain --untracked-files=all)"
