@@ -93,6 +93,7 @@ class ExternalInterface(unittest.TestCase):
                                                  strict=True))
         self.assertEqual((self.output / "events.jsonl").read_bytes(), expected)
         self.assertEqual(len(audit["fetches"]), 1)
+        self.assertEqual(audit["input_check"], "during-fetch")
         self.assertEqual(audit["fetches"][0]["at"], 11)
         self.assertEqual(audit["fetches"][0]["artifact"], self.pointer)
         selected = json.loads((self.input / "queries.json").read_bytes())[0]
@@ -137,13 +138,47 @@ class ExternalInterface(unittest.TestCase):
         file.write_bytes(encode(self.stream).replace(b'"rev":5', b'"rev":5,"rev":5'))
         self.invoke(False)
 
-    def test_denial_has_no_speculative_fetch(self):
+    def test_denial_has_no_recipient_fetch(self):
         self.stream["at_start"]["read_allowed"] = False
         put(self.input / "events.json", self.stream)
-        (self.input / "facts.json").write_bytes(b"must not be read")
         audit = self.invoke()
+        self.assertEqual(audit["input_check"], "after-routing")
         self.assertEqual(audit["fetches"], [])
         self.assertTrue(all(x["action"] == "ignore" for x in audit["deliveries"]))
+        for row in (self.output / "events.jsonl").read_bytes().splitlines():
+            self.assertIsNone(json.loads(row)["qid"])
+            self.assertIsNone(json.loads(row)["fetch"])
+
+    def test_nonmatching_stream_stays_idle(self):
+        self.stream["events"] = self.stream["events"][:3]
+        put(self.input / "events.json", self.stream)
+        audit = self.invoke()
+        self.assertEqual(audit["fetches"], [])
+        self.assertEqual([x["action"] for x in audit["deliveries"]], ["ignore"] * 3)
+
+    def test_invalid_input_fails_without_any_recipient_fetch(self):
+        fact_file = self.input / "facts.json"
+        original = fact_file.read_bytes()
+        for allowed in (True, False):
+            for fault in ("qid", "pointer", "malformed", "bad-shape"):
+                with self.subTest(allowed=allowed, fault=fault):
+                    fact_file.write_bytes(original)
+                    stream = deepcopy(self.stream)
+                    stream["at_start"]["read_allowed"] = allowed
+                    if allowed:
+                        stream["events"] = stream["events"][:3]
+                    if fault == "qid":
+                        stream["events"][0]["qid"] = "missing"
+                    elif fault == "pointer":
+                        stream["events"][1]["artifact"] = "a" * 64
+                    else:
+                        fact_file.write_bytes(b"{\n" if fault == "malformed" else b"{}\n")
+                        hashes = {k: sha256((self.input / (k + ".json")).read_bytes()).hexdigest()
+                                  for k in ("facts", "queries")}
+                        for row in stream["events"]:
+                            row["artifact"] = sha256(encode(hashes)).hexdigest()
+                    put(self.input / "events.json", stream)
+                    self.invoke(False)
 
 
 class Reservation(unittest.TestCase):

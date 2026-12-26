@@ -58,15 +58,13 @@ def run(folder: Path, output: Path, config: Path) -> dict:
                                 qid=event.qid if resume else None)))
         audit.append(dict(at=event.at, action=action, reason=reason))
 
-    # Check the one-artifact envelope outside the recipient. No speculative
-    # read for a stream without an authorized, matching publication.
-    if registry.binding is not None:
-        pointer, queries = registry.binding
-        require(all(r["artifact"] == pointer and r["qid"] in queries for r in data["events"]),
-                "unbound reference in stream")
+    # Only the trusted caller validates the whole envelope. The recipient
+    # has already made every decision, including any permission denials.
+    registry.validate_stream(data["events"])
     payload = b"".join(result)
     output.mkdir()
     with (output / "events.jsonl").open("xb") as file:
         file.write(payload)
     return dict(protocol=PROTOCOL, events_sha256=sha(raw), output_sha256=sha(payload),
+                input_check="during-fetch" if registry.audit else "after-routing",
                 deliveries=audit, fetches=registry.audit)

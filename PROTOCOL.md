@@ -43,7 +43,9 @@ Use `--long-pause`, `--outage`, `--overlap`, `--noise 0|1|3`,
 and `--seed` (unsigned 32-bit integer). Modes are `read`, `ask`,
 `subscribe` and `broadcast`. The outage blocks the client for one tick.
 High overlap means sibling tasks share the target topic. Low overlap
-uses a different topic. A separate fixture in each world includes both
+uses a different topic. This factor measures topic overlap between tasks.
+It has no effect at zero background traffic and does not measure how long
+two people work simultaneously. A separate fixture in each world includes both
 a second owner at the same project name and an unrelated project.
 
 Intake is at 0. At each subsequent integer tick the producer progresses
@@ -123,8 +125,10 @@ The trusted reader opens the fact and query files once on an authorized
 reservation. It verifies SHA-256 over a canonical line containing the
 `facts` and `queries` hex digests of the exact source bytes. It resolves
 the requested ID and returns only that request. It makes no compatibility
-decision. The pointer grants no access. Streams with no eligible delivery
-leave the artifact unopened. In this fixed profile permission is constant.
+decision. The pointer grants no access. If no delivery qualifies, the
+trusted input validator opens the files after routing to reject malformed
+data or unbound references. It returns nothing to the recipient. The audit
+distinguishes this check from a task fetch. Permission is constant here.
 Use the simulation controls to test permission changes.
 
 For a self-contained synthetic example, inspect `example()` and the

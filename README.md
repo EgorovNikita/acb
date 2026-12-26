@@ -76,7 +76,8 @@ The full comparison uses 192 primary histories and 48 paired repair variants,
 each under four modes, two periods and two window sizes, for 3,840 runs.
 Open `report.md` in the output directory for the breakdown and `summary.json`
 for paired differences, denominators and costs by participant. Some switches
-are inert in some families. These repetitions control conditions and provide
+are inert in some families. Overlap means a shared topic across tasks and
+has no effect at zero background traffic. These repetitions control conditions and provide
 no estimate of how often real teams encounter them. The simulator makes zero
 real model calls. Logical ticks and units do not measure service latency or
 money.

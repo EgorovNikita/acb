@@ -26,7 +26,10 @@ def markdown(report):
                 "The value n/a marks a zero denominator. Units include every attempt. "
                 "Mean tick includes timely successes only. No real model calls."]
     for name, detail in report["groups"].items():
-        sections.extend(["## " + name.replace("_", " ").replace("-", " ").capitalize(), table(detail)])
+        title = {"overlap-0": "Different background topic",
+                 "overlap-1": "Shared background topic"}.get(name)
+        sections.extend(["## " + (title or name.replace("_", " ").replace("-", " ").capitalize()),
+                         table(detail)])
     sections.append("## Sensitivity")
     for item in report["sensitivity"]:
         title = (f"### {item['panel'].title()}, {item['noise']} background events per tick, "
