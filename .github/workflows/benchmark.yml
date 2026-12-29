@@ -2,7 +2,7 @@ name: Offline benchmark
 
 on:
   push:
-    branches: [acb-001, main]
+    branches: [acb-001, acb-002, main]
   pull_request:
     branches: [main]
 
@@ -34,5 +34,14 @@ jobs:
         run: python -I -B run.py compare --output "$RUNNER_TEMP/study"
       - name: Independently reprice and verify the complete study
         run: python -I -B run.py check-study --input "$RUNNER_TEMP/study"
+      - name: Check reserve timing and reject a resealed change
+        run: |
+          python -I -B -m unittest discover -s tests -t . -p test_feed.py -v
+          python -I -B run.py case --family waiting --mode reserve --variant --output "$RUNNER_TEMP/lost.json"
+          python -I -B run.py check --family waiting --mode reserve --variant --input "$RUNNER_TEMP/lost.json"
+      - name: Replay the paired five-arm comparison
+        run: |
+          python -I -B compare_feed.py run "$RUNNER_TEMP/feed"
+          python -I -B compare_feed.py check "$RUNNER_TEMP/feed"
       - name: Ensure the experiment left the checkout clean
         run: test -z "$(git status --porcelain --untracked-files=all)"

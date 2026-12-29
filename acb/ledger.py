@@ -9,6 +9,8 @@ RATES = dict(send=2, deliver=1, tool=3, inspect=2, switch=3, start=4, resume=2,
 
 
 class Ledger:
+    rates = RATES
+
     def __init__(self, capacity: int):
         self.capacity = capacity
         self.rows = []
@@ -17,7 +19,7 @@ class Ledger:
         self.windows = defaultdict(deque)
 
     def log(self, actor, op, **data):
-        cost = RATES.get(op, 0)
+        cost = self.rates.get(op, 0)
         if op in ("insert", "restore"):
             cost = (data["bytes"] + 63) // 64
         self.rows.append(dict(tick=self.now, actor=actor, op=op, cost=cost, **data))

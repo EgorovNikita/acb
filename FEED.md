@@ -66,3 +66,47 @@ even on silence or denial. It may veto but cannot create completed work.
 * Separate diagnostics cover withdrawal and owner races, unknown reply,
   crashes on either side of cursor commit, stale delivery and noise.
   These deterministic tests do not model broker performance.
+
+## Reproduction and limits
+
+Use the commands in [README](README.md). In the paired output,
+`original.jsonl` contains 4,800 individually audited measurements with
+the discovery schedule. Recreate any trace with the case and settings
+using run.py. The main and repair strata remain separate. The 1,440
+lines of `panel.jsonl` include operations and auditor records. Each line
+has a trace digest. Recompute with score(trace) in acb/comparison.py.
+The check command regenerates both streams from the design, independently
+reprices operations, checks safety and compares canonical bytes and
+summary.json. Generator and replay share simulator code in the new panel.
+Hand calculations, adversarial tests and the original independent auditor
+cover different failure modes.
+
+Run `python -I -B feed_run.py worlds.jsonl ../results` with trusted synthetic
+taskstate/1.0.0 JSON lines. Each has case, actor, mode (busy or waiting),
+cursor, scope (space, project, task, topic) and ordered steps. Step keys are
+listed in [feed.py](acb/feed.py). The harness authenticates test actors
+by construction. Never expose the attempt actor field directly to clients.
+The returned routes are historical intent. Digest and warning wait for
+reading and safe boundaries respectively. A critical signal can change
+a plan only through a permitted source lookup. The effects file is for the
+auditor. Only a reply status reaches the caller. Restart models replacement
+from serialized state in memory. The lock protects one receiver per task
+in one process. No cross-process durability claim.
+
+On the new grid the common source pays one tool call per publication.
+Synthetic approval planning costs one simulated model call. The wire
+counts target deliveries including retries, then acknowledged dismissals
+or durable cursor changes. Background bulletin bytes count at insertion
+into the broad inbox, even while the worker is unloaded. For reserve,
+132 target arrivals led to 52 source lookups by reference. For these 52,
+first changed action followed first arrival by 0.654 ticks on average.
+Busy workers receiving at 3 switch at 4. For example, an immediate
+approval in the busy, six-tick, no-noise, uninterrupted case gives
+delivery at 3, lookup and preparation at 4, then verification and write
+at 6. Changes also include final gate stops. No live latency follows.
+
+A real transport would need scoped access at delivery and lookup, retained
+ordered revisions, durable cursors, expiry, redelivery until acknowledgment
+and bounded queues. Keep business idempotency and reconciliation at the
+sink. Compare loss, recovery lag, duplicates, permission propagation,
+backpressure and cost under matched loads before choosing a broker.

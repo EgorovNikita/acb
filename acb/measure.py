@@ -102,19 +102,19 @@ def summarize(rows):
                 actors=dict(sorted(actors.items())))
 
 
-def contrast(rows):
+def contrast(rows, modes=MODES):
     """Match by full history identity. Keep unconditional costs in every arm."""
     arms = {mode: {r["history"]: r["metrics"] for r in rows if r["settings"]["mode"] == mode}
-            for mode in MODES}
+            for mode in modes}
     ids = set(arms["read"])
-    require(len(rows) == 4 * len(ids) and all(arm.keys() == ids for arm in arms.values()),
+    require(len(rows) == len(modes) * len(ids) and all(arm.keys() == ids for arm in arms.values()),
             "incomplete pairing")
     scores = {mode: summarize([r for r in rows if r["settings"]["mode"] == mode])
-              for mode in MODES}
+              for mode in modes}
     best = min((-a["success"], a["cost"]) for a in scores.values())
     preferred = [k for k, v in scores.items() if (-v["success"], v["cost"]) == best]
     pairs = []
-    for left, right in combinations(MODES, 2):
+    for left, right in combinations(modes, 2):
         a, b = arms[left], arms[right]
         common = [k for k in ids if a[k]["success"] and b[k]["success"]]
         pairs.append(dict(

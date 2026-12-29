@@ -8,11 +8,12 @@ save the deadline. If the producer has no information, the same exchange
 adds work for both parties without changing the answer.
 
 ACB lets you replay both cases. It compares polling, asking an active peer,
-subscribing to one dependency and receiving an authorized broadcast. The
+subscribing to one dependency with or without a backup read, and receiving
+an authorized broadcast. The
 experiment is deterministic and offline. Every actor, source and model call
 is simulated. There are no API keys, external services or package installs.
 
-[Run it](#run-it) · [Results](#what-changed-the-choice) · [Frozen design](STUDY.md) · [Fields and integration](PROTOCOL.md) · [Citation](CITATION.cff)
+[Run it](#run-it) В· [Results](#what-changed-the-choice) В· [Frozen design](STUDY.md) В· [Fields and integration](PROTOCOL.md) В· [Citation](CITATION.cff)
 
 ## Run it
 
@@ -36,6 +37,47 @@ To reproduce **silence**, replace `--fault after` with `--variant` in both
 single-case commands and use a new file. The matching notification and its
 retries are lost. The checker accepts the trace and reports `success=0`.
 A valid measurement can describe a failed policy.
+
+## Can one backup read cover a lost signal?
+
+Try the same silent wait with one scheduled read. Look for an alarm at
+intake, a single reserve inspection at tick 11, and one application.
+
+```sh
+python -I -B run.py case --family waiting --mode reserve --variant --output ../lost.json
+python -I -B run.py check --family waiting --mode reserve --variant --input ../lost.json --explain
+python -I -B compare_feed.py run ../paired
+python -I -B compare_feed.py check ../paired
+```
+
+On the original main grid, one backup read recovered all 24 losses and
+kept all 168 other successes. It cost **8,232 units**, saving 348 against
+polling. Of 120 alarms, verified source reads cancelled 96. Each recovery
+added four units net. In the short silent example the inspection costs 5,
+restart and restoration 8, insertion and application 3. Earlier completion
+saves 12 in waiting costs. An authorized source must be available at the
+alarm. In the four-tick repair panel 24 alarms fired before publication.
+They added 120 units without improving coverage.
+
+The [separate feed experiment](FEED.md) requires a final inspection even
+on silence. Of 288 worlds, 48 require a write and 240 require abstention.
+
+| Method | Correct by deadline | Writes of 48 | Misses | Violations | Total | Per success | Obsolete ticks |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Read | 280 | 40 | 8 | 0 | 14,968 | 53.46 | 80 |
+| Ask | 280 | 40 | 8 | 0 | 16,312 | 58.26 | 80 |
+| Subscribe | 266 | 26 | 22 | 0 | 14,296 | 53.74 | 324 |
+| Broadcast | 266 | 26 | 22 | 0 | 17,968 | 67.55 | 324 |
+| Reserve | 280 | 40 | 8 | 0 | 15,338 | 54.78 | 204 |
+
+Reserve recovered 14 writes and saved 120 speculative ticks against
+subscribe. Polling matched its coverage for 370 fewer units. At deadline
+6 the recovering process returns at 5 with two ticks of work left. All
+methods miss those eight required writes. The final gate prevents an
+unsafe write even when the signal is lost. Broad routing inserted 91,368
+irrelevant bytes out of 125,540. No method caused a false resumption.
+These are constructed frequencies. A simulated boundary crossing gives
+no evidence of live agent interruption, broker speed or API savings.
 
 ## What changed the choice
 
@@ -72,7 +114,7 @@ The rates are synthetic conventions fixed in [the plan](STUDY.md).
   bytes in the broadcast arm. Automatic filters kept model calls independent
   of notification volume.
 
-The full comparison uses 192 primary histories and 48 paired repair variants,
+The original four-arm comparison uses 192 primary histories and 48 paired repair variants,
 each under four modes, two periods and two window sizes, for 3,840 runs.
 Open `report.md` in the output directory for the breakdown and `summary.json`
 for paired differences, denominators and costs by participant. Some switches
