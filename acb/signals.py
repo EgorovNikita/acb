@@ -41,6 +41,12 @@ class Session:
                            read=s["read"], act=s["act"], until=self.until,
                            hidden=self.hidden, journal=journal)
 
+    def observe_at(self, at):
+        """Direct source read for a trusted scheduler with its own read policy."""
+        validate(dict(at=at), "at")
+        with self.receiver.lock:
+            return observe(*self._inputs(at))
+
     def inspect(self, at, adapter=decide, *, intake=False):
         r = self.receiver
         with r.lock:

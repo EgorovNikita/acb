@@ -2,7 +2,7 @@ name: Offline benchmark
 
 on:
   push:
-    branches: [acb-001, acb-002, acb-003, acb-004, main]
+    branches: [acb-001, acb-002, acb-003, acb-004, acb-005, main]
   pull_request:
     branches: [main]
 
@@ -26,6 +26,11 @@ jobs:
         run: python -I -B -m unittest discover -s tests -t . -v
       - name: Exercise signal loss and stale proposals
         run: python -I -B signal_demo.py
+      - name: Compare repeated safe boundary traces
+        run: |
+          python -I -B boundary_demo.py > "$RUNNER_TEMP/boundaries.jsonl"
+          python -I -B boundary_demo.py > "$RUNNER_TEMP/replay.jsonl"
+          cmp "$RUNNER_TEMP/boundaries.jsonl" "$RUNNER_TEMP/replay.jsonl"
       - name: Exercise restart and compare exact repeats
         run: |
           python -I -B run.py case --family waiting --mode subscribe --fault after --output "$RUNNER_TEMP/one.json"

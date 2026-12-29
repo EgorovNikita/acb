@@ -40,6 +40,13 @@ A valid measurement can describe a failed policy.
 
 ## What happens if approval is withdrawn?
 
+Run `python -I -B boundary_demo.py` to compare two curators who remember
+the same approval. A cancellation at tick 4 misses the scheduled poll at 3.
+The curator with a signal stops at 4, or at 5 if the signal is lost. Both
+must read again at 6. A cancellation at 3 gives both the same decision time.
+See [When does the proposal change?](BOUNDARIES.md) for the traces and
+the separate check on the simulated Git branch.
+
 Run `python -I -B taskflow_demo.py` to watch a designer prepare a print job
 at tick 2 and stop at tick 4. The withdrawal arrives before approval and
 takes effect after a restart. Follow both changes in the
