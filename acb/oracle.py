@@ -64,5 +64,10 @@ def schedule(world, mode, period):
         if case.fault == "before":
             matches = matches[1:]
         chosen, found = matches[0] if matches else (None, None)
+        last_start = DEADLINE - (case.repair if case.family == "collision" else 0)
+        if mode == "reserve" and (found is None or found > last_start):
+            probes = (last_start,)
+            if first <= last_start and entitled(world, "client", TARGET, last_start, fetch=True):
+                chosen, found = None, last_start
     finished = None if found is None else found + (case.repair if repair else 0)
     return Schedule(found, finished, chosen, probes, ask, order, repair, sleeping)

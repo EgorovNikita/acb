@@ -22,7 +22,7 @@ class Engine:
         self.world = world
         self.settings = settings
         self.book = Ledger(settings.capacity)
-        self.feed = settings.mode in ("subscribe", "broadcast")
+        self.feed = settings.mode in ("subscribe", "broadcast", "reserve")
         self.identity = Identity()
         self.watching = Subscription(TARGET, 1, expires=DEADLINE)
         self.live = set(ACTORS)
@@ -30,6 +30,7 @@ class Engine:
             self.live.remove("producer")
         self.ambient_cursor = {}
         self.plan = None
+        self.alarm = None
         self.order = None
         self.checkpoint = None
         self.prepared = None
@@ -68,6 +69,9 @@ class Engine:
             self.book.log("client", "tool", reason="register")
             self.book.log("client", "register", scope=asdict(TARGET), after=1,
                           expires=self.watching.expires, condition="open-and-fresh")
+        if self.settings.mode == "reserve":
+            self.alarm = policy.fallback(DEADLINE, c.repair if view.preparing else 0)
+            self.book.log("driver", "arm", due=self.alarm)
         if self.plan.order:
             self.order = dict(task=TARGET.task, need="decide", after=1)
             self.book.send("client", "producer", "order")
@@ -128,6 +132,9 @@ class Engine:
         if notice is not None:
             self.book.frame("client", "notice", reference(notice))
         self.book.frame("client", "source", source)
+        if self.alarm is not None:
+            self.book.log("driver", "cancel", due=self.alarm)
+            self.alarm = None
         self.verified = source
         self.book.log("client", "bind", pointer=pointer, rev=source["rev"])
         repair = self.prepared is not None and self.prepared != source["answer"]
@@ -179,7 +186,7 @@ class Engine:
         """Trusted pre-context routing. A denial is never sent as a notification."""
         if not self.world.permitted(who, event.scope, event.at):
             return "access"
-        if self.settings.mode == "subscribe":
+        if self.settings.mode in ("subscribe", "reserve"):
             if event.scope != TARGET:
                 return "scope"
             if self.owes_ack == event.id:
@@ -269,6 +276,9 @@ class Engine:
             if not self.done and self.finish_at == tick:
                 self._apply()
             self._batch(slots[tick])
+            if tick == self.alarm:
+                self.alarm = None
+                self._read("reserve")
             if not self.done and self.finish_at is None and self.plan.poll(tick):
                 self._read("poll")
             if not self.done:

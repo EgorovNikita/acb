@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from acb.codec import line, read_file
 from acb.display import table
 from acb.measure import measure
-from acb.policy import MODES, Settings
+from acb.policy import EXPANDED, Settings
 from acb.scenarios import Case, FAMILIES, FAULTS, NOISE, SEED
 from acb.study import TRACE_LIMIT, check_study, compare, decode, write_new
 
@@ -25,7 +25,7 @@ def options():
                          dest="path", type=Path, required=True)
         if action in ("case", "check"):
             cmd.add_argument("--family", choices=FAMILIES, required=True)
-            cmd.add_argument("--mode", choices=MODES, required=True)
+            cmd.add_argument("--mode", choices=EXPANDED, required=True)
             for flag in ("long-pause", "outage", "overlap", "variant"):
                 cmd.add_argument("--" + flag, action="store_true")
             cmd.add_argument("--noise", type=int, choices=NOISE, default=0)

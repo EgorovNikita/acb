@@ -14,7 +14,7 @@ from .scenarios import ACTORS, DEADLINE, HORIZON, TARGET, generate
 
 # Enumerate even cost-free markers. Unknown operations must not disappear.
 FREE = set("open waiting save stop register revoke expire crash bind close publish "
-           "ack filter route loss evict".split())
+           "arm cancel ack filter route loss evict".split())
 TARIFF = {
     "apply": 1, "deliver": 1, "send": 2, "inspect": 2, "wait": 2, "resume": 2,
     "tool": 3, "switch": 3, "work": 4, "start": 4, "model": 8, "redo": 10, "human": 40,
@@ -37,7 +37,7 @@ class Audit:
         self.mode = settings.mode
         self.capacity = settings.capacity
         self.period = settings.period
-        self.events = self.mode in ("subscribe", "broadcast")
+        self.events = self.mode in ("subscribe", "broadcast", "reserve")
         self.plan = schedule(world, self.mode, self.period)
         self.index = self.time = self.depth = self.total = 0
         self.deliveries = self.inserted = self.restored = 0
@@ -141,6 +141,8 @@ class Audit:
             event = self.world.events[self.plan.notification].event
             self.frame("client", "notice", self._pointer(event))
         self.frame("client", "source", self.world.source)
+        if self.mode == "reserve" and self.time and not self.plan.polls:
+            self.take("driver", "cancel", due=self.due)
         self.take("client", "bind", pointer=self.pointer, rev=2)
         if self.plan.apply == self.time:
             self._effect()
@@ -154,10 +156,13 @@ class Audit:
         if not self.world.release:
             self._accept()
             return
-        if self.mode == "subscribe":
+        if self.mode in ("subscribe", "reserve"):
             self.take("client", "tool", reason="register")
             self.take("client", "register", scope=asdict(TARGET), after=1, expires=DEADLINE,
                       condition="open-and-fresh")
+        if self.mode == "reserve":
+            self.due = DEADLINE - (case.repair if case.family == "collision" else 0)
+            self.take("driver", "arm", due=self.due)
         if self.plan.ordered:
             self.order = {"need": "decide", "after": 1, "task": TARGET.task}
             self.enqueue("client", "producer", "order")
@@ -205,7 +210,7 @@ class Audit:
             cause = None
             if not entitled(self.world, who, event.scope, self.time):
                 cause = "access"
-            elif self.mode == "subscribe":
+            elif self.mode in ("subscribe", "reserve"):
                 if event.scope != TARGET:
                     cause = "scope"
                 elif self.closed:
@@ -309,7 +314,7 @@ class Audit:
             if self.events:
                 self._mail(buckets[t])
             if t in self.plan.polls:
-                self._inspection("poll")
+                self._inspection("reserve" if self.mode == "reserve" else "poll")
                 if t == self.plan.read:
                     self._accept()
             if self.plan.apply is None or t < self.plan.apply:

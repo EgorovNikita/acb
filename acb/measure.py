@@ -43,7 +43,7 @@ def measure(bundle, case, settings):
                       r["answer"] != history["source"]["answer"]
                       for r in rows if r["op"] == "apply")
     success = len(effects) == 1 and when <= DEADLINE and not violations
-    if history["release"] and settings.mode in ("subscribe", "broadcast"):
+    if history["release"] and settings.mode in ("subscribe", "broadcast", "reserve"):
         signals = 1
         missed = int(not any(r["op"] == "insert" and r["label"] == "notice"
                              and r["tick"] <= DEADLINE for r in rows))

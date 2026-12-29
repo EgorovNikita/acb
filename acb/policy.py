@@ -7,6 +7,14 @@ from .codec import natural, require
 MODES = ("read", "ask", "subscribe", "broadcast")
 
 
+EXPANDED = (*MODES, "reserve")
+
+
+def fallback(deadline, remaining):
+    """Spend the one inspection at the last viable start of work."""
+    return max(1, deadline - remaining)
+
+
 @dataclass(frozen=True)
 class Settings:
     mode: str
@@ -14,7 +22,7 @@ class Settings:
     capacity: int = 4096
 
     def __post_init__(self):
-        require(self.mode in MODES and natural(self.period) and self.period in (2, 4)
+        require(self.mode in EXPANDED and natural(self.period) and self.period in (2, 4)
                 and natural(self.capacity) and self.capacity in (256, 4096), "invalid policy")
 
 
@@ -41,7 +49,7 @@ def after_miss(settings: Settings, view: Intake) -> Plan:
     """The same intake inspection precedes this decision under all policies."""
     return Plan(ask=settings.mode == "ask" and view.preparing and view.producer_active,
                 order=view.needs_order and not view.producer_active,
-                sleep=not view.preparing, register=settings.mode == "subscribe",
+                sleep=not view.preparing, register=settings.mode in ("subscribe", "reserve"),
                 timer=settings.period if settings.mode in ("read", "ask") else None)
 
 
