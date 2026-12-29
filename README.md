@@ -133,6 +133,10 @@ money.
 
 ## Integrate or extend
 
+Run `python -I -B signal_demo.py` to compare a timely hint, a lost hint
+and a stale decision. [Signals and decisions](SIGNALS.md) explains how
+to replace the policy and verify a proposal before a simulated write.
+
 Use [the trace and adapter guide](PROTOCOL.md) to inspect raw operations,
 run a **depbridge/1.0.0** delivery stream or add a new scenario. Keep routing
 and current permissions outside the artifact. Give policies only the current

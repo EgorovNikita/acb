@@ -2,7 +2,7 @@ name: Offline benchmark
 
 on:
   push:
-    branches: [acb-001, acb-002, acb-003, main]
+    branches: [acb-001, acb-002, acb-003, acb-004, main]
   pull_request:
     branches: [main]
 
@@ -24,6 +24,8 @@ jobs:
           python-version: '3.12.6'
       - name: Test timing, integrity, access and the portable interface
         run: python -I -B -m unittest discover -s tests -t . -v
+      - name: Exercise signal loss and stale proposals
+        run: python -I -B signal_demo.py
       - name: Exercise restart and compare exact repeats
         run: |
           python -I -B run.py case --family waiting --mode subscribe --fault after --output "$RUNNER_TEMP/one.json"
