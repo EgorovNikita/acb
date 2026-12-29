@@ -2,7 +2,7 @@ name: Offline benchmark
 
 on:
   push:
-    branches: [acb-001, acb-002, main]
+    branches: [acb-001, acb-002, acb-003, main]
   pull_request:
     branches: [main]
 

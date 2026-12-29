@@ -38,6 +38,13 @@ single-case commands and use a new file. The matching notification and its
 retries are lost. The checker accepts the trace and reports `success=0`.
 A valid measurement can describe a failed policy.
 
+## What happens if approval is withdrawn?
+
+Run `python -I -B taskflow_demo.py` to watch a designer prepare a print job
+at tick 2 and stop at tick 4. The withdrawal arrives before approval and
+takes effect after a restart. Follow both changes in the
+[taskflow guide](TASKFLOW.md).
+
 ## Can one backup read cover a lost signal?
 
 Try the same silent wait with one scheduled read. Look for an alarm at
