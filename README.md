@@ -13,7 +13,7 @@ an authorized broadcast. The
 experiment is deterministic and offline. Every actor, source and model call
 is simulated. There are no API keys, external services or package installs.
 
-[Run it](#run-it) В· [Results](#what-changed-the-choice) В· [Frozen design](STUDY.md) В· [Fields and integration](PROTOCOL.md) В· [Citation](CITATION.cff)
+[Run it](#run-it) · [Results](#what-changed-the-choice) · [Frozen design](STUDY.md) · [Fields and integration](PROTOCOL.md) · [Citation](CITATION.cff)
 
 ## Run it
 
