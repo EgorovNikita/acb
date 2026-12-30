@@ -22,7 +22,7 @@ class BoundaryTests(TestCase):
         self.assertEqual(events(rows, "draft"), [
             dict(at=0, op="draft", text="post from source-1", rev=1, writes=0)])
         self.assertEqual([(r["at"], r["action"]) for r in events(rows, "delivery")],
-                         [(2, "ignore"), (4, "queue")])
+                         [(2, "rejected"), (4, "queue")])
         self.assertEqual(reads(rows), [(0, "intake"), (4, "signal"), (6, "final")])
         self.assertEqual(events(rows, "proposal")[1]["plan"]["next"], "stop")
         self.assertEqual(rows[-1]["writes"], 0)

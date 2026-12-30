@@ -56,7 +56,12 @@ def transport(receiver, tick, published, channel):
         yield dict(at=tick, op="due", action=route["action"])
     if channel == "phantom" and tick == 2:
         event = hint(99)
-        route = receiver.step("notify", tick, **event)
+        try:
+            route = receiver.step("notify", tick, **event)
+        except ValueError as exc:
+            if str(exc) != "unbound notice":
+                raise
+            route = {"action": "rejected"}
         yield dict(at=tick, op="delivery", hint=event, action=route["action"])
     if tick == published:
         if channel == "lost":
