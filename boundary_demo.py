@@ -33,6 +33,7 @@ CASES = {
     "lost-2": dict(cancel=2, channel="lost"),
     "lost-3": dict(cancel=3, channel="lost"),
     "lost-4": dict(cancel=4, channel="lost"),
+    "phantom": dict(channel="phantom"),
     "retry": dict(channel="retry"),
     "foreign": dict(channel="foreign"),
     "future": dict(channel="future"),
@@ -53,6 +54,10 @@ def hint(rev, **address):
 def transport(receiver, tick, published, channel):
     for route in receiver.due(tick):
         yield dict(at=tick, op="due", action=route["action"])
+    if channel == "phantom" and tick == 2:
+        event = hint(99)
+        route = receiver.step("notify", tick, **event)
+        yield dict(at=tick, op="delivery", hint=event, action=route["action"])
     if tick == published:
         if channel == "lost":
             yield dict(at=tick, op="loss")
@@ -114,6 +119,9 @@ def demo(*, feed, cancel=4, until=7, channel="direct", revoke=False,
         yield dict(at=tick, op="proposal", plan=plan,
                    action_changed=previous is not None and previous["next"] != plan["next"],
                    changed=previous is not None and previous != plan)
+        if tick == 0 and plan == decide(view) and plan["next"] == "prepare":
+            draft = f'{plan["goal"]} from {plan["sources"][0]}'
+            yield dict(at=tick, op="draft", text=draft, rev=plan["rev"], writes=0)
         previous = plan
         if tick == 6 and reason == "final":
             final_plan = plan

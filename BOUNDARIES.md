@@ -29,6 +29,29 @@ has yet shown a change from intake. With a lost hint the reserve trails
 polling by two ticks for the first two withdrawals and beats it by one for
 the last. No schedule skips the final read.
 
+## Follow one draft
+
+At intake the driver constructs the draft `post from source-1` in memory
+from the approved plan. The `draft` event records its contents before any
+transport event, with zero writes. Compare these synthetic feed traces.
+
+| Case | Arrival | Reads | First stop | Final writes |
+|---|---|---|---|---:|
+| cancel-2 | 2 | 0, 2, 6 | 2 | 0 |
+| lost-2 | none | 0, 5, 6 | 5 | 0 |
+| stable | none | 0, 5, 6 | never | 1 |
+
+In `phantom` an unsupported claim about revision 99 at tick 2 must leave
+the cursor intact. The genuine withdrawal at 4 still prompts a read and
+a stop. Try the test suite with
+`python -I -B -m unittest discover -s tests -t . -v`.
+
+Use an on-demand check for a single action. Set a timer for a known
+expiry. During preparation, keep polling when missing a warning could
+cost more than waiting for the next poll. Early reads help when warnings
+arrive between polls and work can stop at that boundary. Keep an
+independent fallback for lost warnings and recheck before writing.
+
 ## What the trace establishes
 
 The [driver](boundary_demo.py) visits safe boundaries 0 through 6. At each

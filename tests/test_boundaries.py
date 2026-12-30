@@ -17,6 +17,16 @@ def reads(rows):
 
 
 class BoundaryTests(TestCase):
+    def test_unbacked_hint_does_not_displace_real_withdrawal(self):
+        rows = list(demo(feed=True, **CASES["phantom"]))
+        self.assertEqual(events(rows, "draft"), [
+            dict(at=0, op="draft", text="post from source-1", rev=1, writes=0)])
+        self.assertEqual([(r["at"], r["action"]) for r in events(rows, "delivery")],
+                         [(2, "ignore"), (4, "queue")])
+        self.assertEqual(reads(rows), [(0, "intake"), (4, "signal"), (6, "final")])
+        self.assertEqual(events(rows, "proposal")[1]["plan"]["next"], "stop")
+        self.assertEqual(rows[-1]["writes"], 0)
+
     def test_schedule(self):
         opts = dict(feed=True, delivered=False, changed=False, until=None)
         self.assertEqual([read_reason(t, **opts) for t in range(7)],
